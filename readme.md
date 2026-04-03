@@ -42,7 +42,5 @@ python3 erd_to_sql_generator.py blueprint.dbml final_schema.sql
 - **Default Constraints**: Supports simple defaults and complex functions like `now()`.
 - **Blueprint Visualization**: The `.dbml` blueprints can be visualized directly in tools like [dbdiagram.io](https://dbdiagram.io).
 
----
 
-> [!TIP]
 > Always review the final SQL for any project-specific constraints or indexing requirements before deploying to a production database.
