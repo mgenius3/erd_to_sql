@@ -1,0 +1,117 @@
+Enum user_role {
+    executive
+    manager
+    coordinator
+    platform_owner
+}
+
+Enum org_sector {
+    care_home
+    residential_care
+    domiciliary_care
+}
+
+Enum site_type {
+    care_home
+    residential_care
+    domiciliary_care
+}
+
+Table users {
+  id int [primary key, increment]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  email varchar(255) [unique, not null]
+  password_hash varchar(255) [not null]
+  role user_role [not null]
+  proceed_intent varchar(20) [not null]
+  email_verified boolean [default: false]
+  organisation_id int
+  created_at timestamp [default: `now()`]
+}
+
+Table organisations {
+  id int [primary key, increment]
+  name varchar(255) [not null]
+  sector_type org_sector [not null]
+  total_staffing_size int [not null]
+  size_of_residence int [not null]
+  avg_care_hours_per_week decimal(10,2) [not null]
+  country varchar(100) [not null]
+  reporting_cycle enum [not null] // weekly, monthly
+  invite_code varchar(10) [unique]
+  created_by int [not null]
+  created_at timestamp [default: `now()`]
+}
+
+Table sites {
+  id int [primary key, increment]
+  organisation_id int [not null]
+  name varchar(255) [not null]
+  site_type enum [not null] // care_home, residential_care, domiciliary_care
+  location varchar(255) [not null]
+  has_internal_units boolean [default: false]
+  created_at timestamp [default: `now()`]
+}
+
+Table units {
+  id int [primary key, increment]
+  site_id int [not null]
+  name varchar(255) [not null]
+  min_capacity int [default: 0]
+  max_capacity int [default: 0]
+  created_at timestamp [default: `now()`]
+}
+
+Table audit_logs {
+  id int [primary key, increment]
+  organisation_id int [not null]
+  site_id int
+  unit_id int
+  actor_user_id int
+  category varchar(40) [not null]
+  action_type varchar(80) [not null]
+  entity_type varchar(80) [not null]
+  entity_id int
+  message text [not null]
+  metadata_json json
+  created_at timestamp [default: `now()`]
+}
+
+Table team_invitations {
+  id int [primary key, increment]
+  organisation_id int [not null]
+  invited_by int [not null]
+  email varchar(255) [not null]
+  role enum [not null] // manager, coordinator
+  token varchar(255) [unique, not null]
+  status enum [default: 'pending'] // pending, accepted, declined
+  created_at timestamp [default: `now()`]
+  site_ids_json json
+  unit_ids_json json
+}
+
+Table unit_assignments {
+  id int [primary key, increment]
+  user_id int [not null]
+  unit_id int [not null]
+  site_id int [not null]
+  assigned_by int [not null]
+  created_at timestamp [default: `now()`]
+}
+
+// Relationships
+Ref: users.organisation_id > organisations.id [delete: set null]
+Ref: organisations.created_by > users.id [delete: cascade]
+Ref: sites.organisation_id > organisations.id [delete: cascade]
+Ref: units.site_id > sites.id [delete: cascade]
+Ref: audit_logs.organisation_id > organisations.id [delete: cascade]
+Ref: audit_logs.site_id > sites.id [delete: set null]
+Ref: audit_logs.unit_id > units.id [delete: set null]
+Ref: audit_logs.actor_user_id > users.id [delete: set null]
+Ref: team_invitations.organisation_id > organisations.id [delete: cascade]
+Ref: team_invitations.invited_by > users.id [delete: cascade]
+Ref: unit_assignments.user_id > users.id [delete: cascade]
+Ref: unit_assignments.unit_id > units.id [delete: cascade]
+Ref: unit_assignments.site_id > sites.id [delete: cascade]
+Ref: unit_assignments.assigned_by > users.id [delete: cascade]
